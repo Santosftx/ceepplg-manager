@@ -1,11 +1,18 @@
-from fastapi import FastAPI, Depends
+
+from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from app.database.connection import engine, SessionLocal
 from app.models.usuario import Usuario
 from app.models.perfil import Perfil
-
+from app.schemas.usuario import UsuarioCriacao, UsuarioResposta
+from app.utils.seguranca import gerar_hash_senha
+from app.schemas.login import LoginEntrada, LoginResposta
+from app.utils.seguranca import verificar_senha
+from app.utils.token import criar_token
+from app.utils.autenticacao import obter_usuario_atual
+from app.utils.permissoes import exigir_perfis
 
 app = FastAPI(
     title="CEEPPLG Manager API",
@@ -43,39 +50,124 @@ def teste_banco():
                 "resultado": resultado.scalar()
             }
 
-    except Exception as erro:
+    except Exception:
         return {
             "status": "erro",
-            "mysql": "não conectado",
-            "erro": str(erro)
+            "mysql": "não conectado"
         }
 
 
-@app.get("/usuarios")
-def listar_usuarios(banco: Session = Depends(obter_banco)):
+@app.get(
+    "/usuarios",
+    response_model=list[UsuarioResposta]
+)
+def listar_usuarios(
+    banco: Session = Depends(obter_banco),
+    usuario_atual: Usuario = Depends(exigir_perfis(1, 2))
+):
     usuarios = banco.query(Usuario).all()
-
     return usuarios
 
 
-@app.post("/usuarios")
+@app.post(
+    "/usuarios",
+    response_model=UsuarioResposta,
+    status_code=status.HTTP_201_CREATED
+)
 def criar_usuario(
-    nome: str,
-    email: str,
-    senha: str,
-    perfil_id: int,
-    banco: Session = Depends(obter_banco)
+    dados: UsuarioCriacao,
+    banco: Session = Depends(obter_banco),
+    usuario_atual: Usuario = Depends(exigir_perfis(1))
 ):
+    perfil = banco.query(Perfil).filter(
+        Perfil.id == dados.perfil_id
+    ).first()
+
+    if perfil is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O perfil informado não existe."
+        )
+
+    usuario_existente = banco.query(Usuario).filter(
+        Usuario.email == dados.email
+    ).first()
+
+    if usuario_existente is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Já existe um usuário com esse e-mail."
+        )
+
     novo_usuario = Usuario(
-        nome=nome,
-        email=email,
-        senha=senha,
-        perfil_id=perfil_id,
+        nome=dados.nome,
+        email=dados.email,
+        senha=gerar_hash_senha(dados.senha),
+        perfil_id=dados.perfil_id,
         ativo=True
     )
 
-    banco.add(novo_usuario)
-    banco.commit()
-    banco.refresh(novo_usuario)
+    try:
+        banco.add(novo_usuario)
+        banco.commit()
+        banco.refresh(novo_usuario)
 
-    return novo_usuario
+        return novo_usuario
+
+    except Exception:
+        banco.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Não foi possível cadastrar o usuário."
+        )
+@app.post("/login", response_model=LoginResposta)
+def realizar_login(
+    dados: LoginEntrada,
+    banco: Session = Depends(obter_banco)
+):
+    usuario = banco.query(Usuario).filter(
+        Usuario.email == dados.email
+    ).first()
+
+    if usuario is None or not usuario.ativo:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="E-mail ou senha incorretos."
+        )
+
+    try:
+        senha_correta = verificar_senha(
+            dados.senha,
+            usuario.senha
+        )
+    except Exception:
+        senha_correta = False
+
+    if not senha_correta:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="E-mail ou senha incorretos."
+        )
+
+    token = criar_token(usuario.id)
+
+    return LoginResposta(
+        access_token=token,
+        token_type="bearer"
+    )
+@app.get(
+    "/usuarios/me",
+    response_model=UsuarioResposta
+)
+def consultar_usuario_atual(
+    usuario: Usuario = Depends(obter_usuario_atual)
+):
+    return usuario
+@app.get("/admin/teste")
+def testar_acesso_administrador(
+    usuario: Usuario = Depends(exigir_perfis(1))
+):
+    return {
+        "mensagem": "Acesso autorizado ao administrador.",
+        "usuario": usuario.nome
+    }
