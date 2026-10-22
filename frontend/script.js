@@ -1,0 +1,161 @@
+
+const botaoTema = document.getElementById("alternar-tema");
+const corpo = document.body;
+
+// Recuperar o tema escolhido anteriormente
+const temaSalvo = localStorage.getItem("tracker-plg-tema");
+
+if (temaSalvo === "claro") {
+    corpo.classList.remove("tema-escuro");
+}
+
+// Atualizar o texto do botão
+function atualizarBotao() {
+    if (corpo.classList.contains("tema-escuro")) {
+        botaoTema.textContent = "☀️ Tema claro";
+    } else {
+        botaoTema.textContent = "🌙 Tema escuro";
+    }
+}
+
+atualizarBotao();
+
+// Alternar entre os temas
+botaoTema.addEventListener("click", () => {
+    corpo.classList.toggle("tema-escuro");
+
+    const temaAtual = corpo.classList.contains("tema-escuro")
+        ? "escuro"
+        : "claro";
+
+    localStorage.setItem("tracker-plg-tema", temaAtual);
+
+    atualizarBotao();
+});
+
+
+
+/* TRACKER PLG — Navegação entre páginas */
+
+const linksMenu = document.querySelectorAll(".menu-lateral a");
+const conteudoPrincipal = document.querySelector(".conteudo");
+
+// Guardar o conteúdo original do painel
+const painelOriginal = conteudoPrincipal.innerHTML;
+
+/* TRACKER PLG — Gerador de computadores */
+
+function gerarComputadores(quantidade) {
+    let cartoes = "";
+
+    for (let numero = 1; numero <= quantidade; numero++) {
+        const identificacao = `PC-${String(numero).padStart(2, "0")}`;
+
+        cartoes += `
+            <div class="computador">
+                <span class="icone-pc">🖥️</span>
+                <strong>${identificacao}</strong>
+                <span class="estado-pc">Não monitorado</span>
+            </div>
+        `;
+    }
+
+    return cartoes;
+}
+
+const paginas = {
+    painel: painelOriginal,
+
+    
+computadores: `
+    <h2>Computadores</h2>
+    <p>Visualização dos equipamentos dos laboratórios.</p>
+
+    <section class="grupo-laboratorio">
+        <h3>💻 Laboratório de Informática</h3>
+
+        <div class="grade-computadores">
+    ${gerarComputadores(3)}
+</div>
+    </section>
+
+    <section class="grupo-laboratorio">
+        <h3>💻 Laboratório de Linguagens</h3>
+
+        <div class="grade-computadores">
+    ${gerarComputadores(3)}
+</div>
+    </section>
+
+    <p class="estado-pc">
+        Equipamentos demonstrativos. Dados reais serão integrados posteriormente.
+    </p>
+`,
+
+
+    laboratorios: `
+        <h2>Laboratórios</h2>
+        <p>Gerenciamento dos laboratórios da escola.</p>
+
+        <section class="secao-laboratorios">
+            <h3>Laboratórios disponíveis</h3>
+            <div class="laboratorio">💻 Laboratório de Informática</div>
+            <div class="laboratorio">💻 Laboratório de Linguagens</div>
+        </section>
+    `,
+
+    reservas: `
+        <h2>Reservas</h2>
+        <p>Agendamento dos laboratórios.</p>
+
+        <section class="secao-laboratorios">
+            <h3>Reservas dos laboratórios</h3>
+            <p>Em breve, os professores poderão consultar horários e solicitar reservas.</p>
+        </section>
+    `,
+
+    usuarios: `
+        <h2>Usuários</h2>
+        <p>Gerenciamento dos usuários do sistema.</p>
+
+        <section class="secao-laboratorios">
+            <h3>Usuários cadastrados</h3>
+            <p>Em breve, administradores e coordenadores poderão consultar os usuários.</p>
+        </section>
+    `
+};
+
+function abrirPagina(nomePagina) {
+    if (!Object.hasOwn(paginas, nomePagina)) {
+        nomePagina = "painel";
+    }
+
+    conteudoPrincipal.innerHTML = paginas[nomePagina];
+
+    linksMenu.forEach(link => {
+        const ativo = link.dataset.pagina === nomePagina;
+
+        link.classList.toggle("ativo", ativo);
+
+        if (ativo) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+}
+
+linksMenu.forEach(link => {
+    link.addEventListener("click", () => {
+        abrirPagina(link.dataset.pagina);
+    });
+});
+
+// Abrir a página indicada no endereço
+const paginaInicial = window.location.hash.replace("#", "") || "painel";
+abrirPagina(paginaInicial);
+
+window.addEventListener("hashchange", () => {
+    const pagina = window.location.hash.replace("#", "") || "painel";
+    abrirPagina(pagina);
+});
