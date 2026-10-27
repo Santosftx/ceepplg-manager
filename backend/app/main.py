@@ -1,4 +1,8 @@
+from datetime import datetime, timezone
 
+from app.models.computador import Computador
+from app.schemas.computador import ComputadorHeartbeat
+from app.utils.autenticacao_agente import autenticar_agente
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -17,7 +21,8 @@ from app.utils.permissoes import exigir_perfis
 app = FastAPI(
     title="CEEPPLG Manager API",
     description="Sistema de gerenciamento dos laboratórios do CEEPPLG",
-    version="1.0.0"
+    version="1.0.0",
+    root_path="/api"
 )
 
 
@@ -170,4 +175,45 @@ def testar_acesso_administrador(
     return {
         "mensagem": "Acesso autorizado ao administrador.",
         "usuario": usuario.nome
+    }
+
+@app.post("/agentes/heartbeat")
+def receber_heartbeat(
+    dados: ComputadorHeartbeat,
+    autorizado: bool = Depends(autenticar_agente),
+    banco: Session = Depends(obter_banco)
+):
+    computador = banco.query(Computador).filter(
+        Computador.nome == dados.computador
+    ).first()
+
+    if computador is None:
+        computador = Computador(nome=dados.computador)
+        banco.add(computador)
+
+    computador.laboratorio = dados.laboratorio
+    computador.sistema_operacional = dados.sistema_operacional
+    computador.cpu_percentual = dados.cpu_percentual
+    computador.ram_percentual = dados.ram_percentual
+    computador.ram_total_gb = dados.ram_total_gb
+    computador.disco_total_gb = dados.disco_total_gb
+    computador.disco_usado_gb = dados.disco_usado_gb
+    computador.disco_livre_gb = dados.disco_livre_gb
+    computador.sessao_ativa = dados.sessao_ativa
+    computador.ultima_comunicacao = datetime.now(timezone.utc).replace(
+        tzinfo=None
+    )
+
+    try:
+        banco.commit()
+    except Exception:
+        banco.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível atualizar o computador."
+        )
+
+    return {
+        "status": "recebido",
+        "computador": dados.computador
     }
