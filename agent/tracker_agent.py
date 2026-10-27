@@ -1,39 +1,76 @@
 
+
+import json
+import os
 import platform
-import socket
 import shutil
-from datetime import datetime
+import socket
+import ssl
+import urllib.error
+import urllib.request
 
 import psutil
 
+API_URL = os.getenv(
+    "TRACKER_API_URL",
+    "https://10.0.11.230/api/agentes/heartbeat"
+)
+
 
 def coletar_informacoes():
-    nome_pc = socket.gethostname()
-    sistema = platform.system()
-    versao = platform.release()
-
     disco = shutil.disk_usage("C:\\")
     memoria = psutil.virtual_memory()
-    cpu = psutil.cpu_percent(interval=1)
 
     return {
-        "computador": nome_pc,
-        "sistema": sistema,
-        "versao": versao,
-        "cpu_percentual": cpu,
+        "computador": socket.gethostname(),
+        "laboratorio": os.getenv("TRACKER_LABORATORIO", "LAB-TESTE"),
+        "sistema_operacional": (
+            f"{platform.system()} {platform.release()}"
+        ),
+        "cpu_percentual": psutil.cpu_percent(interval=1),
         "ram_percentual": memoria.percent,
         "ram_total_gb": round(memoria.total / (1024 ** 3), 2),
         "disco_total_gb": round(disco.total / (1024 ** 3), 2),
         "disco_usado_gb": round(disco.used / (1024 ** 3), 2),
         "disco_livre_gb": round(disco.free / (1024 ** 3), 2),
-        "horario": datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        "sessao_ativa": True
     }
+
+
+def enviar_informacoes(dados):
+    chave = os.getenv("TRACKER_AGENT_KEY")
+    certificado = os.getenv("TRACKER_CERT_PATH")
+
+    if not chave or not certificado:
+        print("Configure TRACKER_AGENT_KEY e TRACKER_CERT_PATH.")
+        return
+
+    contexto = ssl.create_default_context(cafile=certificado)
+
+    requisicao = urllib.request.Request(
+        API_URL,
+        data=json.dumps(dados).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Tracker-Agent-Key": chave
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(
+            requisicao, context=contexto, timeout=10
+        ) as resposta:
+            print("HTTP:", resposta.status)
+            print(resposta.read().decode("utf-8"))
+    except urllib.error.HTTPError as erro:
+        print("Erro HTTP:", erro.code)
+    except (urllib.error.URLError, TimeoutError, OSError) as erro:
+        print("Falha na comunicação:", type(erro).__name__)
 
 
 if __name__ == "__main__":
     print("=== TRACKER AGENT ===")
-
     dados = coletar_informacoes()
+    enviar_informacoes(dados)
 
-    for chave, valor in dados.items():
-        print(f"{chave}: {valor}")
