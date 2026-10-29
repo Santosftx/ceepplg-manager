@@ -1,0 +1,134 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    color: #f8fafc;
+    background: linear-gradient(135deg, #08111f, #142b4a);
+}
+
+.pagina-login {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.cartao-login {
+    width: 100%;
+    max-width: 420px;
+    padding: 36px;
+    background: #17263c;
+    border: 1px solid #30445f;
+    border-radius: 18px;
+    box-shadow: 0 20px 60px #0005;
+    text-align: center;
+}
+
+.logo-login {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: #2563eb;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+h1 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.subtitulo {
+    color: #a8b8ce;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+h2 {
+    margin: 32px 0 24px;
+    font-size: 20px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+label {
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin-bottom: 20px;
+    border: 1px solid #405571;
+    border-radius: 8px;
+    background: #223650;
+    color: white;
+    font-size: 15px;
+}
+
+input:focus {
+    outline: 2px solid #60a5fa;
+    outline-offset: 1px;
+}
+
+input::placeholder {
+    color: #a8b8ce;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+#mensagem-login {
+    margin: 0 0 12px;
+    color: #fca5a5;
+    font-size: 13px;
+}
+
+#mensagem-login:empty {
+    display: none;
+}
+
+.rodape-login {
+    margin-top: 28px;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+@media (max-width: 480px) {
+    .cartao-login {
+        padding: 26px 20px;
+    }
+}

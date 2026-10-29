@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Tracker PLG</title>
+    <link rel="stylesheet" href="login.css">
+    <script src="login.js" defer></script>
+</head>
+<body>
+    <main class="pagina-login">
+        <section class="cartao-login">
+            <div class="logo-login">TP</div>
+
+            <h1>Tracker PLG</h1>
+            <p class="subtitulo">
+                Sistema de Gerenciamento dos Laboratórios
+            </p>
+
+            <h2>Entrar no sistema</h2>
+
+            <form id="form-login">
+                <label for="email">E-mail</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Digite seu e-mail"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="senha">Senha</label>
+                <input
+                    type="password"
+                    id="senha"
+                    name="senha"
+                    placeholder="Digite sua senha"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <p id="mensagem-login" role="alert"></p>
+
+                <button type="submit">
+                    Entrar
+                </button>
+            </form>
+
+            <p class="rodape-login">
+                Acesso exclusivo a usuários autorizados
+            </p>
+        </section>
+    </main>
+</body>
+</html>
