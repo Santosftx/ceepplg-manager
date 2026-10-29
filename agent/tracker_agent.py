@@ -8,6 +8,7 @@ import socket
 import ssl
 import urllib.error
 import urllib.request
+import time
 
 import psutil
 
@@ -71,6 +72,19 @@ def enviar_informacoes(dados):
 
 if __name__ == "__main__":
     print("=== TRACKER AGENT ===")
-    dados = coletar_informacoes()
-    enviar_informacoes(dados)
 
+    automatico = os.getenv("TRACKER_AUTO", "0") == "1"
+
+    try:
+        while True:
+            dados = coletar_informacoes()
+            enviar_informacoes(dados)
+
+            if not automatico:
+                break
+
+            print("Próxima coleta em 60 segundos...")
+            time.sleep(60)
+
+    except KeyboardInterrupt:
+        print("\nMonitoramento encerrado.")
