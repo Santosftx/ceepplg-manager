@@ -217,3 +217,29 @@ def receber_heartbeat(
         "status": "recebido",
         "computador": dados.computador
     }
+@app.get("/computadores")
+def listar_computadores(
+    banco: Session = Depends(obter_banco),
+    usuario_atual: Usuario = Depends(exigir_perfis(1, 2))
+):
+    computadores = banco.query(Computador).order_by(
+        Computador.nome
+    ).all()
+
+    return [
+        {
+            "id": computador.id,
+            "nome": computador.nome,
+            "laboratorio": computador.laboratorio,
+            "sistema_operacional": computador.sistema_operacional,
+            "cpu_percentual": computador.cpu_percentual,
+            "ram_percentual": computador.ram_percentual,
+            "ram_total_gb": computador.ram_total_gb,
+            "disco_total_gb": computador.disco_total_gb,
+            "disco_usado_gb": computador.disco_usado_gb,
+            "disco_livre_gb": computador.disco_livre_gb,
+            "sessao_ativa": computador.sessao_ativa,
+            "ultima_comunicacao": computador.ultima_comunicacao
+        }
+        for computador in computadores
+    ]
