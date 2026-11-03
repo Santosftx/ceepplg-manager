@@ -3,6 +3,35 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <style>html { visibility: hidden; }</style>
+
+<script>
+    (async () => {
+        const token = sessionStorage.getItem("tracker-plg-token");
+
+        if (!token) {
+            window.location.replace("login.html");
+            return;
+        }
+
+        try {
+            const resposta = await fetch("/api/usuarios/me", {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            if (!resposta.ok) {
+                throw new Error("Sessão inválida.");
+            }
+
+            document.documentElement.style.visibility = "visible";
+        } catch (erro) {
+            sessionStorage.removeItem("tracker-plg-token");
+            window.location.replace("login.html");
+        }
+    })();
+</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Tracker PLG</title>
