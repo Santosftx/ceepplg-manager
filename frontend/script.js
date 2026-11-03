@@ -159,3 +159,14 @@ window.addEventListener("hashchange", () => {
     const pagina = window.location.hash.replace("#", "") || "painel";
     abrirPagina(pagina);
 });
+const botaoSair = document.getElementById("botao-sair");
+
+if (botaoSair) {
+    botaoSair.addEventListener("click", (evento) => {
+        evento.preventDefault();
+
+        sessionStorage.removeItem("tracker-plg-token");
+
+        window.location.replace("login.html");
+    });
+}
