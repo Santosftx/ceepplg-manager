@@ -170,3 +170,29 @@ if (botaoSair) {
         window.location.replace("login.html");
     });
 }
+async function testarComputadoresReais() {
+    try {
+        const token = sessionStorage.getItem("tracker-plg-token");
+
+        const resposta = await fetch("/api/computadores", {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        console.log("Tracker PLG — HTTP:", resposta.status);
+
+        if (!resposta.ok) {
+            console.error("Não foi possível consultar os computadores.");
+            return;
+        }
+
+        const computadores = await resposta.json();
+        console.table(computadores);
+
+    } catch (erro) {
+        console.error("Erro de conexão:", erro.message);
+    }
+}
+
+testarComputadoresReais();
