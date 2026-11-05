@@ -259,8 +259,14 @@ body {
 
 .grade-computadores {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 20px;
+}
+
+.computador {
+    min-height: 160px;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .computador {
@@ -293,4 +299,43 @@ body {
     border-color: var(--azul);
     transform: translateY(-2px);
     transition: 0.2s;
+}
+/* TRACKER PLG — Indicadores de desempenho */
+
+.indicador-desempenho {
+    width: 100%;
+    text-align: left;
+    margin-top: 8px;
+}
+
+.indicador-desempenho .rotulo {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--texto);
+}
+
+.barra-desempenho {
+    width: 100%;
+    height: 9px;
+    background: var(--borda);
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.barra-desempenho .preenchimento {
+    height: 100%;
+    background: #22c55e;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.barra-desempenho .preenchimento.atencao {
+    background: #f59e0b;
+}
+
+.barra-desempenho .preenchimento.critico {
+    background: #ef4444;
 }

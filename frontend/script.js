@@ -83,7 +83,55 @@ function gerarComputadores(computadores) {
         detalhes.textContent =
             `CPU: ${formatar(cpu)}% | RAM: ${formatar(ram)}% | Disco livre: ${formatar(discoLivre)} GB`;
 
-        cartao.append(titulo, estado, detalhes);
+        function criarIndicador(rotulo, valor) {
+    const indicador = document.createElement("div");
+    indicador.className = "indicador-desempenho";
+
+    const cabecalho = document.createElement("div");
+    cabecalho.className = "rotulo";
+
+    const nomeIndicador = document.createElement("span");
+    nomeIndicador.textContent = rotulo;
+
+    const percentual = document.createElement("span");
+    percentual.textContent = Number.isFinite(valor)
+        ? `${valor.toFixed(1)}%`
+        : "Indisponível";
+
+    cabecalho.append(nomeIndicador, percentual);
+
+    const barra = document.createElement("div");
+    barra.className = "barra-desempenho";
+
+    const preenchimento = document.createElement("div");
+    preenchimento.className = "preenchimento";
+
+    if (Number.isFinite(valor)) {
+        const porcentagem = Math.max(0, Math.min(100, valor));
+
+        preenchimento.style.width = `${porcentagem}%`;
+
+        if (porcentagem >= 90) {
+            preenchimento.classList.add("critico");
+        } else if (porcentagem >= 70) {
+            preenchimento.classList.add("atencao");
+        }
+    } else {
+        preenchimento.style.width = "0%";
+    }
+
+    barra.append(preenchimento);
+    indicador.append(cabecalho, barra);
+
+    return indicador;
+}
+
+const indicadorCPU = criarIndicador("CPU", cpu);
+const indicadorRAM = criarIndicador("RAM", ram);
+
+detalhes.textContent = `Disco livre: ${formatar(discoLivre)} GB`;
+
+cartao.append(titulo, estado, indicadorCPU, indicadorRAM, detalhes);
 
         return cartao.outerHTML;
     }).join("");
