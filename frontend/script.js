@@ -174,7 +174,15 @@ function abrirPagina(nomePagina) {
     if (nomePagina === "computadores") {
     carregarComputadoresReais();
 }
+if (window.atualizacaoComputadores) {
+    clearInterval(window.atualizacaoComputadores);
+}
 
+if (nomePagina === "computadores") {
+    window.atualizacaoComputadores = setInterval(() => {
+        carregarComputadoresReais();
+    }, 60000);
+}
     linksMenu.forEach(link => {
         const ativo = link.dataset.pagina === nomePagina;
 
