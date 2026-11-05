@@ -45,53 +45,61 @@ const painelOriginal = conteudoPrincipal.innerHTML;
 
 /* TRACKER PLG — Gerador de computadores */
 
-function gerarComputadores(quantidade) {
-    let cartoes = "";
-
-    for (let numero = 1; numero <= quantidade; numero++) {
-        const identificacao = `PC-${String(numero).padStart(2, "0")}`;
-
-        cartoes += `
-            <div class="computador">
-                <span class="icone-pc">🖥️</span>
-                <strong>${identificacao}</strong>
-                <span class="estado-pc">Não monitorado</span>
-            </div>
-        `;
+function gerarComputadores(computadores) {
+    if (!computadores.length) {
+        return '<p class="estado-pc">Nenhum computador cadastrado.</p>';
     }
 
-    return cartoes;
+    return computadores.map(pc => {
+        const nome = String(pc.nome ?? "Computador");
+        const cpu = Number(pc.cpu_percentual);
+        const ram = Number(pc.ram_percentual);
+        const discoLivre = Number(pc.disco_livre_gb);
+
+        const formatar = valor =>
+            Number.isFinite(valor) ? valor.toFixed(1) : "—";
+
+        const ultima = pc.ultima_comunicacao
+            ? new Date(pc.ultima_comunicacao + "Z")
+            : null;
+
+        const online = ultima &&
+            !Number.isNaN(ultima.getTime()) &&
+            Date.now() - ultima.getTime() < 180000 &&
+            Date.now() >= ultima.getTime();
+
+        const cartao = document.createElement("div");
+        cartao.className = "computador";
+
+        const titulo = document.createElement("strong");
+        titulo.textContent = nome;
+
+        const estado = document.createElement("span");
+        estado.className = "estado-pc";
+        estado.textContent = online ? "🟢 Online" : "🔴 Offline";
+
+        const detalhes = document.createElement("span");
+        detalhes.className = "estado-pc";
+        detalhes.textContent =
+            `CPU: ${formatar(cpu)}% | RAM: ${formatar(ram)}% | Disco livre: ${formatar(discoLivre)} GB`;
+
+        cartao.append(titulo, estado, detalhes);
+
+        return cartao.outerHTML;
+    }).join("");
 }
 
 const paginas = {
     painel: painelOriginal,
 
-    
-computadores: `
-    <h2>Computadores</h2>
-    <p>Visualização dos equipamentos dos laboratórios.</p>
+     computadores: `
+        <h2>Computadores</h2>
+        <p>Monitoramento dos equipamentos dos laboratórios.</p>
 
-    <section class="grupo-laboratorio">
-        <h3>💻 Laboratório de Informática</h3>
-
-        <div class="grade-computadores">
-    ${gerarComputadores(3)}
-</div>
-    </section>
-
-    <section class="grupo-laboratorio">
-        <h3>💻 Laboratório de Linguagens</h3>
-
-        <div class="grade-computadores">
-    ${gerarComputadores(3)}
-</div>
-    </section>
-
-    <p class="estado-pc">
-        Equipamentos demonstrativos. Dados reais serão integrados posteriormente.
-    </p>
-`,
-
+        <div id="lista-computadores">
+            <p class="estado-pc">Carregando computadores...</p>
+        </div>
+    `,
 
     laboratorios: `
         <h2>Laboratórios</h2>
@@ -124,6 +132,37 @@ computadores: `
         </section>
     `
 };
+async function carregarComputadoresReais() {
+    const lista = document.getElementById("lista-computadores");
+    if (!lista) return;
+
+    try {
+        const token = sessionStorage.getItem("tracker-plg-token");
+
+        const resposta = await fetch("/api/computadores", {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!resposta.ok) {
+            throw new Error(`HTTP ${resposta.status}`);
+        }
+
+        const computadores = await resposta.json();
+
+        if (!document.body.contains(lista)) return;
+
+        lista.className = "grade-computadores";
+        lista.innerHTML = gerarComputadores(computadores);
+
+    } catch (erro) {
+        console.error("Erro ao carregar computadores:", erro.message);
+        if (document.body.contains(lista)) {
+            lista.textContent = "Não foi possível carregar os computadores.";
+        }
+    }
+}
 
 function abrirPagina(nomePagina) {
     if (!Object.hasOwn(paginas, nomePagina)) {
@@ -131,6 +170,10 @@ function abrirPagina(nomePagina) {
     }
 
     conteudoPrincipal.innerHTML = paginas[nomePagina];
+
+    if (nomePagina === "computadores") {
+    carregarComputadoresReais();
+}
 
     linksMenu.forEach(link => {
         const ativo = link.dataset.pagina === nomePagina;
