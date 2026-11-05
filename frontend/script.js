@@ -198,7 +198,11 @@ async function carregarComputadoresReais() {
         }
 
         const computadores = await resposta.json();
+const contador = document.getElementById("total-computadores");
 
+if (contador) {
+    contador.textContent = computadores.length;
+}
         if (!document.body.contains(lista)) return;
 
         lista.className = "grade-computadores";
