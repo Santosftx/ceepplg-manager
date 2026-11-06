@@ -182,7 +182,6 @@ const paginas = {
 };
 async function carregarComputadoresReais() {
     const lista = document.getElementById("lista-computadores");
-    if (!lista) return;
 
     try {
         const token = sessionStorage.getItem("tracker-plg-token");
@@ -203,7 +202,7 @@ const contador = document.getElementById("total-computadores");
 if (contador) {
     contador.textContent = computadores.length;
 }
-        if (!document.body.contains(lista)) return;
+        if (!lista || !document.body.contains(lista)) return;
 
         lista.className = "grade-computadores";
         lista.innerHTML = gerarComputadores(computadores);
@@ -222,6 +221,10 @@ function abrirPagina(nomePagina) {
     }
 
     conteudoPrincipal.innerHTML = paginas[nomePagina];
+
+    if (nomePagina === "painel") {
+    carregarComputadoresReais();
+}
 
     if (nomePagina === "computadores") {
     carregarComputadoresReais();
