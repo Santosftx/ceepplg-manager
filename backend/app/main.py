@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from app.models.computador import Computador
+from app.models.historico_monitoramento import HistoricoMonitoramento
 from app.schemas.computador import ComputadorHeartbeat
 from app.utils.autenticacao_agente import autenticar_agente
 from fastapi import FastAPI, Depends, HTTPException, status
@@ -203,6 +204,18 @@ def receber_heartbeat(
     computador.ultima_comunicacao = datetime.now(timezone.utc).replace(
         tzinfo=None
     )
+
+    banco.flush()
+
+    historico = HistoricoMonitoramento(
+        computador_id=computador.id,
+        data_hora=computador.ultima_comunicacao,
+        ram_disponivel_gb=dados.ram_disponivel_gb,
+        ping_sucesso=None,
+        latencia_ms=None
+    )
+
+    banco.add(historico)
 
     try:
         banco.commit()

@@ -31,6 +31,7 @@ def coletar_informacoes():
         "cpu_percentual": psutil.cpu_percent(interval=1),
         "ram_percentual": memoria.percent,
         "ram_total_gb": round(memoria.total / (1024 ** 3), 2),
+        "ram_disponivel_gb": round(memoria.available / (1024 ** 3), 2),
         "disco_total_gb": round(disco.total / (1024 ** 3), 2),
         "disco_usado_gb": round(disco.used / (1024 ** 3), 2),
         "disco_livre_gb": round(disco.free / (1024 ** 3), 2),

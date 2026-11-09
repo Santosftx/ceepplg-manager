@@ -10,6 +10,7 @@ class ComputadorHeartbeat(BaseModel):
     cpu_percentual: float = Field(ge=0, le=100)
     ram_percentual: float = Field(ge=0, le=100)
     ram_total_gb: float = Field(ge=0)
+    ram_disponivel_gb: float | None = Field(default=None, ge=0)
 
     disco_total_gb: float = Field(ge=0)
     disco_usado_gb: float = Field(ge=0)
