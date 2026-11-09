@@ -160,15 +160,16 @@ const paginas = {
         </section>
     `,
 
-    reservas: `
-        <h2>Reservas</h2>
-        <p>Agendamento dos laboratórios.</p>
+    relatorios: `
+    <h2>📊 Relatórios de Monitoramento</h2>
+    <p>Acompanhe o desempenho e a conectividade dos computadores.</p>
 
-        <section class="secao-laboratorios">
-            <h3>Reservas dos laboratórios</h3>
-            <p>Em breve, os professores poderão consultar horários e solicitar reservas.</p>
-        </section>
-    `,
+    <section class="cartao">
+        <h3>Relatórios dos laboratórios</h3>
+        <p>Indicadores: ping, latência e memória disponível.</p>
+        <p>Visualizações semanais e mensais em desenvolvimento.</p>
+    </section>
+`,
 
     usuarios: `
         <h2>Usuários</h2>
