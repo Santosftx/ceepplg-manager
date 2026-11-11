@@ -11,6 +11,7 @@ class Computador(Base):
 
     nome = Column(String(100), unique=True, nullable=False)
     laboratorio = Column(String(100), nullable=False)
+    endereco_ip = Column(String(45), nullable=True)
     sistema_operacional = Column(String(100))
 
     cpu_percentual = Column(Float)

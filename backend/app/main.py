@@ -1,10 +1,10 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from app.models.computador import Computador
 from app.models.historico_monitoramento import HistoricoMonitoramento
 from app.schemas.computador import ComputadorHeartbeat
 from app.utils.autenticacao_agente import autenticar_agente
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
@@ -181,6 +181,7 @@ def testar_acesso_administrador(
 @app.post("/agentes/heartbeat")
 def receber_heartbeat(
     dados: ComputadorHeartbeat,
+    request: Request,
     autorizado: bool = Depends(autenticar_agente),
     banco: Session = Depends(obter_banco)
 ):
@@ -193,6 +194,7 @@ def receber_heartbeat(
         banco.add(computador)
 
     computador.laboratorio = dados.laboratorio
+    computador.endereco_ip = request.client.host if request.client else None
     computador.sistema_operacional = dados.sistema_operacional
     computador.cpu_percentual = dados.cpu_percentual
     computador.ram_percentual = dados.ram_percentual
@@ -256,3 +258,118 @@ def listar_computadores(
         }
         for computador in computadores
     ]
+@app.get("/relatorios/medicoes")
+def listar_medicoes(
+    banco: Session = Depends(obter_banco),
+    usuario_atual: Usuario = Depends(exigir_perfis(1, 2))
+):
+    medicoes = (
+        banco.query(HistoricoMonitoramento, Computador)
+        .join(
+            Computador,
+            HistoricoMonitoramento.computador_id == Computador.id
+        )
+        .order_by(HistoricoMonitoramento.id.desc())
+        .limit(100)
+        .all()
+    )
+
+    return [
+        {
+            "computador": computador.nome,
+            "laboratorio": computador.laboratorio,
+            "data_hora": historico.data_hora,
+            "ping_sucesso": historico.ping_sucesso,
+            "latencia_ms": historico.latencia_ms,
+            "ram_disponivel_gb": historico.ram_disponivel_gb
+        }
+        for historico, computador in medicoes
+    ]
+@app.get("/relatorios/resumo")
+def resumo_relatorios(
+    periodo: str = "semanal",
+    banco: Session = Depends(obter_banco),
+    usuario_atual: Usuario = Depends(exigir_perfis(1, 2))
+):
+    if periodo not in ("semanal", "mensal"):
+        raise HTTPException(
+            status_code=400,
+            detail="Periodo deve ser semanal ou mensal"
+        )
+
+    dias = 7 if periodo == "semanal" else 30
+    inicio = datetime.now(timezone.utc).replace(
+        tzinfo=None
+    ) - timedelta(days=dias)
+
+    registros = (
+        banco.query(HistoricoMonitoramento, Computador)
+        .join(
+            Computador,
+            HistoricoMonitoramento.computador_id == Computador.id
+        )
+        .filter(HistoricoMonitoramento.data_hora >= inicio)
+        .order_by(HistoricoMonitoramento.data_hora)
+        .all()
+    )
+
+    grupos = {}
+
+    for historico, computador in registros:
+        chave = (
+            computador.laboratorio,
+            historico.data_hora.date().isoformat()
+        )
+
+        if chave not in grupos:
+            grupos[chave] = {
+                "laboratorio": computador.laboratorio,
+                "data": chave[1],
+                "pings": [],
+                "latencias": [],
+                "memorias_por_computador": {}
+            }
+
+        grupo = grupos[chave]
+
+        if historico.ping_sucesso is not None:
+            grupo["pings"].append(bool(historico.ping_sucesso))
+
+        if historico.latencia_ms is not None:
+            grupo["latencias"].append(historico.latencia_ms)
+
+        if historico.ram_disponivel_gb is not None:
+            grupo["memorias_por_computador"][
+                computador.id
+            ] = historico.ram_disponivel_gb
+
+    resultado = []
+
+    for grupo in grupos.values():
+        pings = grupo["pings"]
+        latencias = grupo["latencias"]
+        memorias = list(
+            grupo["memorias_por_computador"].values()
+        )
+
+        resultado.append({
+            "laboratorio": grupo["laboratorio"],
+            "data": grupo["data"],
+            "disponibilidade_percentual": (
+                round(100 * sum(pings) / len(pings), 2)
+                if pings else None
+            ),
+            "latencia_media_ms": (
+                round(sum(latencias) / len(latencias), 3)
+                if latencias else None
+            ),
+            "ram_disponivel_media_gb": (
+                round(sum(memorias) / len(memorias), 2)
+                if memorias else None
+            )
+        })
+
+    return {
+        "periodo": periodo,
+        "dados": resultado
+    }

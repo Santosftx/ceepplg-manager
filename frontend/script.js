@@ -160,16 +160,34 @@ const paginas = {
         </section>
     `,
 
-    relatorios: `
-    <h2>📊 Relatórios de Monitoramento</h2>
-    <p>Acompanhe o desempenho e a conectividade dos computadores.</p>
+        relatorios: `
+        <h2>📊 Relatórios de Monitoramento</h2>
+        <p>Acompanhe o desempenho e a conectividade dos laboratórios.</p>
 
-    <section class="cartao">
-        <h3>Relatórios dos laboratórios</h3>
-        <p>Indicadores: ping, latência e memória disponível.</p>
-        <p>Visualizações semanais e mensais em desenvolvimento.</p>
-    </section>
-`,
+        <section class="cartao">
+            <h3>Período do relatório</h3>
+
+            <label for="periodo-relatorio">Selecione o período:</label>
+            <select id="periodo-relatorio">
+                <option value="semanal">Últimos 7 dias</option>
+                <option value="mensal">Últimos 30 dias</option>
+            </select>
+        </section>
+
+        <section class="cartao">
+            <h3>Indicadores por laboratório</h3>
+            <div id="resumo-relatorios">
+                Carregando relatórios...
+            </div>
+        </section>
+
+        <section class="cartao">
+            <h3>📈 Histórico de monitoramento</h3>
+            <div id="graficos-relatorios">
+                Os gráficos serão exibidos aqui.
+            </div>
+        </section>
+    `,
 
     usuarios: `
         <h2>Usuários</h2>
@@ -215,14 +233,172 @@ if (contador) {
         }
     }
 }
+async function carregarRelatorios(periodo = "semanal") {
+    const resumo = document.getElementById("resumo-relatorios");
+    const graficos = document.getElementById("graficos-relatorios");
 
+    if (!resumo || !graficos) return;
+
+    resumo.textContent = "Carregando indicadores...";
+    graficos.textContent = "Preparando gráficos...";
+
+    try {
+        const token = sessionStorage.getItem("tracker-plg-token");
+
+        const resposta = await fetch(
+            `/api/relatorios/resumo?periodo=${encodeURIComponent(periodo)}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        );
+
+        if (!resposta.ok) {
+            throw new Error(`HTTP ${resposta.status}`);
+        }
+
+        const resultado = await resposta.json();
+        const dados = resultado.dados;
+
+        // Evita atualizar a tela se o usuário mudou de página.
+        if (!document.body.contains(resumo)) return;
+
+        if (!dados.length) {
+            resumo.textContent = "Ainda não existem medições neste período.";
+            graficos.textContent = "Sem dados para exibir.";
+            return;
+        }
+
+        const laboratorios = [...new Set(
+            dados.map(item => item.laboratorio)
+        )];
+
+        resumo.replaceChildren();
+
+        for (const laboratorio of laboratorios) {
+            const registros = dados.filter(
+                item => item.laboratorio === laboratorio
+            );
+
+            const titulo = document.createElement("h4");
+            titulo.textContent = laboratorio;
+            resumo.appendChild(titulo);
+
+            const ultimoValor = (campo) => {
+    const validos = registros.filter(
+        item => item[campo] !== null && item[campo] !== undefined
+    );
+
+    return validos.length
+        ? validos[validos.length - 1][campo]
+        : null;
+};
+
+const ping = ultimoValor("disponibilidade_percentual");
+const latencia = ultimoValor("latencia_media_ms");
+const memoria = ultimoValor("ram_disponivel_media_gb");
+
+const indicadores = document.createElement("p");
+
+indicadores.textContent =
+    `📡 Ping: ${ping === null ? "Sem dados" : ping + "%"} | ` +
+    `⏱️ Latência: ${latencia === null ? "Sem dados" : latencia + " ms"} | ` +
+    `💾 RAM disponível: ${memoria === null ? "Sem dados" : memoria + " GB"}`;
+
+resumo.appendChild(indicadores);
+        }
+
+        graficos.replaceChildren();
+
+const indicadoresGrafico = [
+    { campo: "disponibilidade_percentual", titulo: "📡 Ping", unidade: "%", maximo: 100 },
+    { campo: "latencia_media_ms", titulo: "⏱️ Latência", unidade: " ms" },
+    { campo: "ram_disponivel_media_gb", titulo: "💾 RAM disponível", unidade: " GB" }
+];
+
+for (const laboratorio of laboratorios) {
+    const registros = dados
+        .filter(item => item.laboratorio === laboratorio)
+        .sort((a, b) => a.data.localeCompare(b.data));
+
+    const tituloLab = document.createElement("h3");
+    tituloLab.textContent = laboratorio;
+    graficos.appendChild(tituloLab);
+
+    for (const indicador of indicadoresGrafico) {
+        const titulo = document.createElement("h4");
+        titulo.textContent = indicador.titulo;
+        graficos.appendChild(titulo);
+
+        const validos = registros.filter(
+            item => item[indicador.campo] != null
+        );
+
+        if (!validos.length) {
+            const aviso = document.createElement("p");
+            aviso.textContent = "Sem medições neste período.";
+            graficos.appendChild(aviso);
+            continue;
+        }
+
+        const maior = indicador.maximo ??
+            Math.max(1, ...validos.map(item => item[indicador.campo]));
+
+        for (const registro of validos) {
+            const valor = registro[indicador.campo];
+
+            const linha = document.createElement("div");
+            linha.style.marginBottom = "12px";
+
+            const legenda = document.createElement("div");
+            legenda.textContent = `${registro.data}: ${valor}${indicador.unidade}`;
+
+            const trilho = document.createElement("div");
+            trilho.style.height = "10px";
+            trilho.style.maxWidth = "450px";
+            trilho.style.marginTop = "4px";
+            trilho.style.background = "#e5e7eb";
+            trilho.style.borderRadius = "8px";
+            trilho.style.overflow = "hidden";
+
+            const barra = document.createElement("div");
+            barra.style.height = "100%";
+            barra.style.width = `${Math.min(100, Math.max(0, valor / maior * 100))}%`;
+            barra.style.background = "#2563eb";
+            barra.style.borderRadius = "8px";
+
+            trilho.appendChild(barra);
+            linha.append(legenda, trilho);
+            graficos.appendChild(linha);
+        }
+    }
+}
+
+    } catch (erro) {
+        console.error("Erro ao carregar relatórios:", erro);
+
+        if (document.body.contains(resumo)) {
+            resumo.textContent = "Não foi possível carregar os relatórios.";
+            graficos.textContent = "Verifique a conexão com o servidor.";
+        }
+    }
+}
 function abrirPagina(nomePagina) {
     if (!Object.hasOwn(paginas, nomePagina)) {
         nomePagina = "painel";
     }
 
     conteudoPrincipal.innerHTML = paginas[nomePagina];
+    if (nomePagina === "relatorios") {
+        const seletorPeriodo = document.getElementById("periodo-relatorio");
 
+        seletorPeriodo.addEventListener("change", () => {
+            carregarRelatorios(seletorPeriodo.value);
+        });
+
+        carregarRelatorios(seletorPeriodo.value);
+    }
     if (nomePagina === "painel") {
     carregarComputadoresReais();
 }
