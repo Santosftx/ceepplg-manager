@@ -2,17 +2,18 @@
 # Executar somente pela implantacao autorizada da escola.
 
 $nomeTarefa = "Tracker PLG Agent"
-$executavel = "C:\Program Files\Tracker PLG\TrackerPLGAgent.exe"
+$executavel = "C:\Program Files (x86)\Tracker PLG\TrackerPLGAgent.exe"
 
 if (-not (Test-Path $executavel)) {
     Write-Error "Executavel do Tracker PLG nao encontrado."
     exit 1
 }
 
-$argumentos = '-NoProfile -NonInteractive -Command "$env:TRACKER_AUTO=1; & ''C:\Program Files\Tracker PLG\TrackerPLGAgent.exe''"'
+$argumentos = '-NoProfile -NonInteractive -Command "$env:TRACKER_AUTO=1; & ''C:\Program Files (x86)\Tracker PLG\TrackerPLGAgent.exe''"'
 $acao = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argumentos
 
 $gatilho = New-ScheduledTaskTrigger -AtStartup
+$gatilho.Delay = "PT30S"
 
 $principal = New-ScheduledTaskPrincipal `
     -UserId "SYSTEM" `

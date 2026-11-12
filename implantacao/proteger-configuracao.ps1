@@ -48,11 +48,17 @@ Get-ChildItem -LiteralPath $pasta -Recurse -Force | ForEach-Object {
         $itemAcl.RemoveAccessRuleSpecific($regraExistente)
     }
 
+        $heranca = if ($_.PSIsContainer) {
+        "ContainerInherit,ObjectInherit"
+    } else {
+        "None"
+    }
+
     foreach ($identidade in @($system, $admins)) {
         $novaRegra = New-Object System.Security.AccessControl.FileSystemAccessRule(
             $identidade,
             "FullControl",
-            "ContainerInherit,ObjectInherit",
+            $heranca,
             "None",
             "Allow"
         )
