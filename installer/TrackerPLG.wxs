@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Tracker PLG Agent"
+    Manufacturer="Tracker PLG"
+    Version="1.0.0"
+    UpgradeCode="B36B987A-6E8D-49EA-A80B-2BB4E5CDA831"
+    Scope="perMachine">
+
+    <MajorUpgrade
+      DowngradeErrorMessage="Uma versão mais recente do Tracker PLG já está instalada." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Tracker PLG">
+        <Component Id="AgentExecutable" Guid="*">
+          <File
+            Id="TrackerAgentExe"
+            Source="..\dist\TrackerPLGAgent.exe"
+            KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="Tracker PLG Agent" Level="1">
+      <ComponentRef Id="AgentExecutable" />
+    </Feature>
+
+  </Package>
+</Wix>

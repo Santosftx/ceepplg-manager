@@ -12,6 +12,35 @@ import time
 
 import psutil
 
+from pathlib import Path
+
+
+def carregar_configuracao():
+    caminho = Path(
+        os.getenv(
+            "TRACKER_CONFIG_PATH",
+            r"C:\ProgramData\TrackerPLG\agent.conf"
+        )
+    )
+
+    if not caminho.is_file():
+        return
+
+    with caminho.open("r", encoding="utf-8-sig") as arquivo:
+        for linha in arquivo:
+            linha = linha.strip()
+
+            if not linha or linha.startswith("#"):
+                continue
+
+            nome, separador, valor = linha.partition("=")
+
+            if separador and nome.strip().startswith("TRACKER_"):
+                os.environ.setdefault(nome.strip(), valor.strip())
+
+
+carregar_configuracao()
+
 API_URL = os.getenv(
     "TRACKER_API_URL",
     "https://10.0.11.230/api/agentes/heartbeat"

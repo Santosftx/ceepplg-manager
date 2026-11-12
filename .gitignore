@@ -13,3 +13,23 @@ __pycache__/
 
 # Configurações locais do VS Code
 .vscode/
+
+# Arquivos gerados pelo PyInstaller
+build/
+dist/
+
+# Arquivo de configuracao gerado pelo PyInstaller
+TrackerPLGAgent.spec
+
+# Instaladores MSI compilados
+*.msi
+
+# Certificado local do servidor
+tracker-plg.crt
+
+# Configuracoes privadas dos agentes
+agent.conf
+*.conf.local
+
+# Arquivos de depuracao do instalador WiX
+*.wixpdb

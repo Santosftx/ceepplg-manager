@@ -1,0 +1,7 @@
+# Tracker PLG - Modelo de configuracao
+# Nao inserir credenciais reais neste arquivo de exemplo.
+
+TRACKER_API_URL=https://10.0.11.230/api/agentes/heartbeat
+TRACKER_LABORATORIO=LAB01
+TRACKER_CERT_PATH=C:\ProgramData\TrackerPLG\tracker-plg.crt
+TRACKER_AGENT_KEY=SUBSTITUIR_POR_CHAVE_SEGURA
